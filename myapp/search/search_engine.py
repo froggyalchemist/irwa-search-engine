@@ -2,6 +2,7 @@ import random
 import numpy as np
 
 from myapp.search.objects import Document
+from myapp.search.algorithms import search_in_corpus
 
 
 def dummy_search(corpus: dict, search_id, num_results=20):
@@ -21,16 +22,29 @@ def dummy_search(corpus: dict, search_id, num_results=20):
                             url="doc_details?pid={}&search_id={}&param2=2".format(doc.pid, search_id), ranking=random.random()))
     return res
 
+def doc_ids_to_docs(corpus: dict, doc_ids: list[str], search_id) -> list[Document]:
+    """"Turns a list of document PIDs into"""
+    res = []
+    for doc_id in doc_ids:
+        doc = corpus[doc_id]
+        res.append(Document(pid=doc.pid, title=doc.title, description=doc.description,
+                            url="doc_details?pid={}&search_id={}&param2=2".format(doc.pid, search_id), ranking=random.random()))
+    return res
 
 class SearchEngine:
     """Class that implements the search engine logic"""
 
-    def search(self, search_query, search_id, corpus):
+    def search(self, search_query, search_id, corpus, index_df, fields):
         print("Search query:", search_query)
 
         results = []
         ### You should implement your search logic here:
-        results = dummy_search(corpus, search_id)  # replace with call to search algorithm
+        #TODO: TF-IDF, BM25, Our score, Word2Vec
+        # Use our score as a default, and add a dropdown tab where you can choose which algorithm to use
+        # v1: only our score
+        # v2: add dropdown menu with other options
+        #results = dummy_search(corpus, search_id, fields)  # replace with call to search algorithm
 
-        # results = search_in_corpus(search_query)
+        ranked_doc_ids = search_in_corpus(search_query, index_df, fields)
+        results = doc_ids_to_docs(corpus, ranked_doc_ids, search_id)
         return results

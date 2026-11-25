@@ -10,6 +10,7 @@ from myapp.search.load_corpus import load_corpus
 from myapp.search.objects import Document, StatsDocument
 from myapp.search.search_engine import SearchEngine
 from myapp.generation.rag import RAGGenerator
+from myapp.search.index import load_index_info
 from dotenv import load_dotenv
 load_dotenv()  # take environment variables from .env
 
@@ -44,6 +45,14 @@ corpus = load_corpus(file_path)
 # Log first element of corpus to verify it loaded correctly:
 print("\nCorpus is loaded... \n First element:\n", list(corpus.values())[0])
 
+# load index into memory.
+full_path = os.path.realpath(__file__)
+path, filename = os.path.split(full_path)
+index_file_path = path + "/" + os.getenv("INDEX_FILE_PATH")
+index_df, fields = load_index_info(index_file_path)
+# Log first element of corpus to verify it loaded correctly:
+print("\nIndex is loaded... \n First element:\n", index_df.iloc[0])
+
 
 # Home URL "/"
 @app.route('/')
@@ -74,7 +83,7 @@ def search_form_post():
 
     search_id = analytics_data.save_query_terms(search_query)
 
-    results = search_engine.search(search_query, search_id, corpus)
+    results = search_engine.search(search_query, search_id, corpus, index_df, fields)
 
     # generate RAG response based on user query and retrieved results
     rag_response = rag_generator.generate_response(search_query, results)
