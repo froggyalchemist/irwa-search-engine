@@ -1,14 +1,66 @@
 {% extends "base.html" %}
 {% block page_title %}{{ page_title }}{% endblock %}
 {% block content %}
+<!-- asked ChatGPT to help us with the buttons -->
+<style>
+    #product-search {
+        width: 90%;
+        max-width: 680px;
+        margin: 0 auto;
+    }
+
+    #product-search input[type="search"] {
+        width: 100%;
+        font-size: 18px;
+        margin-bottom: 16px;
+    }
+
+    #product-search .search-methods {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    #product-search button {
+        width: auto;
+        height: auto;
+        margin: 0;
+        padding: 10px 18px;
+        font-size: 16px;
+        line-height: 1.4;
+        white-space: nowrap;
+    }
+</style>
+
     <div class="centered">
         <p>&nbsp;</p>
         <p>&nbsp;</p>
         <p>&nbsp;</p>
-        <form class="d-flex" method="POST" onSubmit='return validate();' action="/search">
-            <input class="form-control me-2" name="search-query" type="search" placeholder="Search" aria-label="Search"
+        <form id="product-search" method="POST" onSubmit='return validate();' action="/search">            <input class="form-control me-2" name="search-query" type="search" placeholder="Search" aria-label="Search"
                    autofocus="autofocus">
-            <button class="btn btn-primary" type="submit" onclick='this.form.submit();'>Search</button>
+            <!-- <button class="btn btn-primary" type="submit" onclick='this.form.submit();'>Search</button> -->
+                <div class="search-methods">
+                <button class="btn btn-primary" type="submit"
+                        name="search-method" value="tfidf">
+                    TF-IDF
+                </button>
+
+                <button class="btn btn-primary" type="submit"
+                        name="search-method" value="bm25">
+                    BM25
+                </button>
+
+                <button class="btn btn-primary" type="submit"
+                        name="search-method" value="our_score">
+                    Our score
+                </button>
+
+                <button class="btn btn-primary" type="submit"
+                        name="search-method" value="word2vec">
+                    Word2Vec
+                </button>
+                </div>
             <input name="upf-irwa-hidden" type="hidden" value="123">
         </form>
         <p>&nbsp;</p>

@@ -14,6 +14,9 @@ from myapp.search.index import load_index_info
 from dotenv import load_dotenv
 load_dotenv()  # take environment variables from .env
 
+import pandas as pd
+from gensim.models import Word2Vec
+from myapp.search.algorithms import initialize_search
 
 # *** for using method to_json in objects ***
 def _default(self, obj):
@@ -53,6 +56,17 @@ index_df, fields = load_index_info(index_file_path)
 # Log first element of corpus to verify it loaded correctly:
 print("\nIndex is loaded... \n First element:\n", index_df.iloc[0])
 
+products_df = pd.read_json(file_path)
+for column in ["average_rating", "discount"]:
+    products_df[column] = pd.to_numeric(products_df[column], errors="coerce")
+
+# load word2vec model
+word2vec_model = Word2Vec.load(os.getenv("WORD2VEC_MODEL_PATH"))
+print("\nWord2Vec model is loaded... \n")
+
+# initialize search parameters
+initialize_search(index_df, fields, products_df, word2vec_model)
+print("\nSearch parameters initialized... \n")
 
 # Home URL "/"
 @app.route('/')
@@ -78,12 +92,13 @@ def index():
 def search_form_post():
     
     search_query = request.form['search-query']
+    method = request.form.get('search-method', 'our_score')  # default to 'our_score'
 
     session['last_search_query'] = search_query
 
     search_id = analytics_data.save_query_terms(search_query)
 
-    results = search_engine.search(search_query, search_id, corpus, index_df, fields)
+    results = search_engine.search(search_query, search_id, corpus, index_df, fields, method=method)
 
     # generate RAG response based on user query and retrieved results
     rag_response = rag_generator.generate_response(search_query, results)
@@ -115,6 +130,8 @@ def doc_details():
     # get the query string parameters from request
     clicked_doc_id = request.args["pid"]
     print("click in id={}".format(clicked_doc_id))
+    # implemented this to retrieve the document from the corpus:
+    doc = corpus[clicked_doc_id]
 
     # store data in statistics table 1
     if clicked_doc_id in analytics_data.fact_clicks.keys():
@@ -124,7 +141,8 @@ def doc_details():
 
     print("fact_clicks count for id={} is {}".format(clicked_doc_id, analytics_data.fact_clicks[clicked_doc_id]))
     print(analytics_data.fact_clicks)
-    return render_template('doc_details.html')
+    #included doc.title and doc
+    return render_template('doc_details.html', page_title=doc.title, doc=doc)
 
 
 @app.route('/stats', methods=['GET'])
