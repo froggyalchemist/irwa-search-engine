@@ -20,8 +20,15 @@ class RAGGenerator:
         1. Identify the single best product that matches the user's request. Use all the available fields
            (price, discount, rating, brand, stock availability, product details...) to make your decision.
            Avoid recommending out-of-stock products unless there is no alternative.
-        2. Always refer to a product by its title as a Markdown link to its url, exactly like this:
-           [product title](product url). Never mention the product's pid.
+        2. Always refer to a product by its title as a Markdown link to its url: [product title](url).
+           - The "url" field is a RELATIVE link inside this website (it starts with "/doc_details").
+             Copy it EXACTLY as it appears in the product's JSON, character by character.
+           - Do NOT add a domain, "http://", "https://", "www" or "example.com", and do not shorten,
+             rewrite or invent any part of it.
+           - Example: for a product with "title": "Solid Women Black Track Pants" and
+             "url": "/doc_details?pid=TKPFCZ9DYU33FFXS&search_id=7&rank=2", write:
+             [Solid Women Black Track Pants](/doc_details?pid=TKPFCZ9DYU33FFXS&search_id=7&rank=2)
+           - Never mention the product's pid in the text.
         3. In "Why", explain in plain language why this product is the best fit, referring to specific
            attributes like price, features, quality, rating or fit to the user's needs.
         4. If there is another product that could also work, mention it briefly as an alternative.
@@ -39,9 +46,9 @@ class RAGGenerator:
         {user_preferences}
 
         ## Output Format:
-        - **Best Product**: [product title](product url)
+        - **Best Product**: [title](url copied exactly from the product's JSON)
         - **Why**: ...
-        - **Alternative** (optional): [product title](product url) - ...
+        - **Alternative** (optional): [title](url copied exactly from the product's JSON) - ...
     """
 
     DEFAULT_ANSWER = "RAG is not available. Check your credentials (.env file) or account limits."

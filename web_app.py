@@ -1,4 +1,5 @@
 import os
+import uuid
 from json import JSONEncoder
 
 import httpagentparser  # for getting the user agent as json
@@ -40,25 +41,42 @@ analytics_data = AnalyticsData()
 # instantiate RAG generator
 rag_generator = RAGGenerator()
 
+def _is_tracked(path: str) -> bool:
+    """Static files (css, images...) are not stored as requests in the analytics."""
+    return not path.startswith("/static")
+
+@app.before_request
+def track_session():
+    """Runs before every request: assigns a session id and closes the previous click's dwell time."""
+    if not _is_tracked(request.path):
+        return
+    if "session_id" not in session:
+        session["session_id"] = uuid.uuid4().hex
+    analytics_data.get_or_create_session(
+        session["session_id"], request.headers.get("User-Agent"), request.remote_addr
+    )
+    # dwell time = time between a click and the session's next request
+    analytics_data.close_pending_click(session["session_id"])
+
+
+@app.after_request
+def track_request(response):
+    """Runs after every request (when the status code is known): stores it in fact_requests."""
+    if _is_tracked(request.path) and "session_id" in session:
+        analytics_data.save_request(
+            session["session_id"], request.path, request.method, response.status_code
+        )
+    return response
+
+
 # Home URL "/"
 @app.route('/')
 def index():
     """Shows the search page"""
 
-    print("starting home url /...")
+    print("Starting home url /...")
 
-    # flask server creates a session by persisting a cookie in the user's browser.
-    # the 'session' object keeps data between multiple requests. Example:
-    session['session_id'] = "ABC123"
-
-    user_agent = request.headers.get('User-Agent')
-    print("Raw user browser:", user_agent)
-
-    user_ip = request.remote_addr
-    agent = httpagentparser.detect(user_agent)
-
-    print("Remote IP: {} - JSON user browser {}".format(user_ip, agent))
-    print(session)
+    # The session id is now assigned in track_session() (before_request hook)
     
     return render_template('index.html', page_title="Welcome")
 
@@ -67,59 +85,45 @@ def index():
 def search_form_post():
     """Runs the search and shows the results"""
     
-    search_query = request.form['search-query']
-    user_preferences = request.form['user-preferences']
-    
+    # Get query text, user preferences and method
+    search_query = request.form.get('search-query')
+    user_preferences = request.form.get('user-preferences')
     method = request.form.get('search-method', 'our_score')  # default to 'our_score'
 
-    session['last_search_query'] = search_query
+    # Store the query first: its id is needed to build the result links
+    query = analytics_data.save_query(session["session_id"], search_query, method)
+    search_id = query.query_id
 
-    search_id = analytics_data.save_query_terms(search_query)
-
+    # Run the search and save number of retrieved items
     results = search_engine.search(search_query, search_id, corpus, index_df, fields, method=method)
+    query.n_results = len(results)
+    print(f"Searched for '{search_query}'({query.n_results} results)")
+    print(f"Search ID: {search_id}")
 
-    # generate RAG response based on user query and retrieved results
+    # Generate RAG response based on user query and retrieved results
     rag_response = rag_generator.generate_response(search_query, user_preferences, results)
-    print("RAG response:", rag_response)
+    print(f"Generated RAG response...")
 
-    found_count = len(results)
-    session['last_found_count'] = found_count
-
-    print(session)
-
-    return render_template('results.html', results_list=results, page_title="Results", found_counter=found_count, rag_response=rag_response)
+    return render_template('results.html', results_list=results, page_title="Results", found_counter=query.n_results, rag_response=rag_response)
 
 
 @app.route('/doc_details', methods=['GET'])
 def doc_details():
     """
     Show document details page
-    ### Replace with your custom logic ###
     """
-
-    # getting request parameters:
-    # user = request.args.get('user')
-    print("doc details session: ")
-    print(session)
-
-    res = session["some_var"]
-    print("recovered var from session:", res)
-
     # get the query string parameters from request
     clicked_doc_id = request.args["pid"]
-    print("click in id={}".format(clicked_doc_id))
-    # implemented this to retrieve the document from the corpus:
+
+    # retrieve the document from the corpus
     doc = corpus[clicked_doc_id]
 
-    # store data in statistics table 1
-    if clicked_doc_id in analytics_data.fact_clicks.keys():
-        analytics_data.fact_clicks[clicked_doc_id] += 1
-    else:
-        analytics_data.fact_clicks[clicked_doc_id] = 1
-
-    print("fact_clicks count for id={} is {}".format(clicked_doc_id, analytics_data.fact_clicks[clicked_doc_id]))
-    print(analytics_data.fact_clicks)
-    #included doc.title and doc
+    # store the click in fact_clicks
+    search_id = request.args.get("search_id", type=int)
+    rank = request.args.get("rank", type=int)
+    analytics_data.save_click(session["session_id"], search_id, clicked_doc_id, rank)
+    print("Click in id={} (search_id={}, rank={})".format(clicked_doc_id, search_id, rank))
+ 
     return render_template('doc_details.html', page_title=doc.title, doc=doc)
 
 
@@ -131,9 +135,8 @@ def stats():
     """
 
     docs = []
-    for doc_id in analytics_data.fact_clicks:
+    for doc_id, count in analytics_data.clicks_per_product().items():
         row: Document = corpus[doc_id]
-        count = analytics_data.fact_clicks[doc_id]
         doc = StatsDocument(pid=row.pid, title=row.title, description=row.description, url=row.url, count=count)
         docs.append(doc)
     
@@ -145,9 +148,9 @@ def stats():
 @app.route('/dashboard', methods=['GET'])
 def dashboard():
     visited_docs = []
-    for doc_id in analytics_data.fact_clicks.keys():
+    for doc_id, count in analytics_data.clicks_per_product().items():
         d: Document = corpus[doc_id]
-        doc = ClickedDoc(doc_id, d.description, analytics_data.fact_clicks[doc_id])
+        doc = ClickedDoc(doc_id, d.description, count)
         visited_docs.append(doc)
 
     # simulate sort by ranking

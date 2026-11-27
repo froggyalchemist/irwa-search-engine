@@ -367,7 +367,6 @@ def initialize_search(index_df, fields, products_df, w2v_model):
     )
 
 def search_in_corpus(query, index_df, fields, method = "our_score"):
-    # TODO: fix this -> index shouldn't have to be created on each query
     k1 = 1.2
     b = 0.75  
     
