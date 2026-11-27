@@ -274,8 +274,7 @@ def our_score(pid, query, k1, b, doc_lengths, average_length, tf, idf, products_
     return our_score
 
 def search_our_score(query, k1, b, doc_lengths, average_length, tf, idf, products_df, weights):
-    """#TODO document
-
+    """
     Args:
         query: query terms
         k1: hyper-param tuning weight of term frequency

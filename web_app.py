@@ -71,6 +71,8 @@ print("\nSearch parameters initialized... \n")
 # Home URL "/"
 @app.route('/')
 def index():
+    """Shows the search page"""
+
     print("starting home url /...")
 
     # flask server creates a session by persisting a cookie in the user's browser.
@@ -85,11 +87,13 @@ def index():
 
     print("Remote IP: {} - JSON user browser {}".format(user_ip, agent))
     print(session)
+    
     return render_template('index.html', page_title="Welcome")
 
 
 @app.route('/search', methods=['POST'])
 def search_form_post():
+    """Runs the search and shows the results"""
     
     search_query = request.form['search-query']
     method = request.form.get('search-method', 'our_score')  # default to 'our_score'

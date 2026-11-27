@@ -1,35 +1,22 @@
 {% extends "base.html" %}
 {% block page_title %}{{ page_title }}{% endblock %}
 {% block content %}
-<!-- asked ChatGPT to help us with the buttons -->
 <style>
     #product-search {
         width: 90%;
-        max-width: 680px;
+        max-width: 760px;
         margin: 0 auto;
     }
 
-    #product-search input[type="search"] {
-        width: 100%;
+    #product-search .form-control {
         font-size: 18px;
-        margin-bottom: 16px;
-    }
-
-    #product-search .search-methods {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 10px;
-    }
-
-    #product-search button {
-        width: auto;
         height: auto;
-        margin: 0;
-        padding: 10px 18px;
-        font-size: 16px;
-        line-height: 1.4;
-        white-space: nowrap;
+    }
+
+    /* keep the dropdown only as wide as its longest option */
+    #product-search select.form-control {
+        flex: 0 0 auto;
+        width: auto;
     }
 </style>
 
@@ -37,30 +24,22 @@
         <p>&nbsp;</p>
         <p>&nbsp;</p>
         <p>&nbsp;</p>
-        <form id="product-search" method="POST" onSubmit='return validate();' action="/search">            <input class="form-control me-2" name="search-query" type="search" placeholder="Search" aria-label="Search"
-                   autofocus="autofocus">
-            <!-- <button class="btn btn-primary" type="submit" onclick='this.form.submit();'>Search</button> -->
-                <div class="search-methods">
-                <button class="btn btn-primary" type="submit"
-                        name="search-method" value="tfidf">
-                    TF-IDF
-                </button>
-
-                <button class="btn btn-primary" type="submit"
-                        name="search-method" value="bm25">
-                    BM25
-                </button>
-
-                <button class="btn btn-primary" type="submit"
-                        name="search-method" value="our_score">
-                    Our score
-                </button>
-
-                <button class="btn btn-primary" type="submit"
-                        name="search-method" value="word2vec">
-                    Word2Vec
-                </button>
+        <form id="product-search" method="POST" action="/search">
+            <!-- Bootstrap 4 "input-group": glues the dropdown, text box and button into one bar -->
+            <div class="input-group">
+                <!-- the selected option's value is sent to Flask as request.form['search-method'] -->
+                <select class="form-control" name="search-method" aria-label="Ranking strategy">
+                    <option value="our_score" selected>Our score</option>
+                    <option value="tfidf">TF-IDF</option>
+                    <option value="bm25">BM25</option>
+                    <option value="word2vec">Word2Vec</option>
+                </select>
+                <input class="form-control" name="search-query" type="search" placeholder="Search"
+                       aria-label="Search" autofocus="autofocus" required>
+                <div class="input-group-append">
+                    <button class="btn btn-primary" type="submit">Search</button>
                 </div>
+            </div>
             <input name="upf-irwa-hidden" type="hidden" value="123">
         </form>
         <p>&nbsp;</p>
