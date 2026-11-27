@@ -41,13 +41,7 @@ class SearchEngine:
         print("Search query:", search_query)
 
         results = []
-        ### You should implement your search logic here:
-        # TF-IDF, BM25, Our score, Word2Vec
-        # Use our score as a default, and add a dropdown tab where you can choose which algorithm to use
-        # v1: only our score
-        # v2: add dropdown menu with other options // changed this to 4-button option
-        # results = dummy_search(corpus, search_id, fields)  # replace with call to search algorithm
-
+        # Method can be TF-IDF, BM25, Our score, Word2Vec
         ranked_doc_ids = search_in_corpus(search_query, index_df, fields, method)
         results = doc_ids_to_docs(corpus, ranked_doc_ids, search_id)
         return results

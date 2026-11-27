@@ -40,34 +40,6 @@ analytics_data = AnalyticsData()
 # instantiate RAG generator
 rag_generator = RAGGenerator()
 
-# load documents corpus into memory.
-full_path = os.path.realpath(__file__)
-path, filename = os.path.split(full_path)
-file_path = path + "/" + os.getenv("DATA_FILE_PATH")
-corpus = load_corpus(file_path)
-# Log first element of corpus to verify it loaded correctly:
-print("\nCorpus is loaded... \n First element:\n", list(corpus.values())[0])
-
-# load index into memory.
-full_path = os.path.realpath(__file__)
-path, filename = os.path.split(full_path)
-index_file_path = path + "/" + os.getenv("INDEX_FILE_PATH")
-index_df, fields = load_index_info(index_file_path)
-# Log first element of corpus to verify it loaded correctly:
-print("\nIndex is loaded... \n First element:\n", index_df.iloc[0])
-
-products_df = pd.read_json(file_path)
-for column in ["average_rating", "discount"]:
-    products_df[column] = pd.to_numeric(products_df[column], errors="coerce")
-
-# load word2vec model
-word2vec_model = Word2Vec.load(os.getenv("WORD2VEC_MODEL_PATH"))
-print("\nWord2Vec model is loaded... \n")
-
-# initialize search parameters
-initialize_search(index_df, fields, products_df, word2vec_model)
-print("\nSearch parameters initialized... \n")
-
 # Home URL "/"
 @app.route('/')
 def index():
@@ -77,7 +49,7 @@ def index():
 
     # flask server creates a session by persisting a cookie in the user's browser.
     # the 'session' object keeps data between multiple requests. Example:
-    session['some_var'] = "Some value that is kept in session"
+    session['session_id'] = "ABC123"
 
     user_agent = request.headers.get('User-Agent')
     print("Raw user browser:", user_agent)
@@ -96,6 +68,8 @@ def search_form_post():
     """Runs the search and shows the results"""
     
     search_query = request.form['search-query']
+    user_preferences = request.form['user-preferences']
+    
     method = request.form.get('search-method', 'our_score')  # default to 'our_score'
 
     session['last_search_query'] = search_query
@@ -105,7 +79,7 @@ def search_form_post():
     results = search_engine.search(search_query, search_id, corpus, index_df, fields, method=method)
 
     # generate RAG response based on user query and retrieved results
-    rag_response = rag_generator.generate_response(search_query, results)
+    rag_response = rag_generator.generate_response(search_query, user_preferences, results)
     print("RAG response:", rag_response)
 
     found_count = len(results)
@@ -190,4 +164,32 @@ def plot_number_of_views():
 
 
 if __name__ == "__main__":
-    app.run(port=8088, host="0.0.0.0", threaded=False, debug=os.getenv("DEBUG"))
+    # load documents corpus into memory.
+    full_path = os.path.realpath(__file__)
+    path, filename = os.path.split(full_path)
+    file_path = path + "/" + os.getenv("DATA_FILE_PATH")
+    corpus = load_corpus(file_path)
+    # Log first element of corpus to verify it loaded correctly:
+    print("Corpus is loaded...")
+
+    # load index into memory.
+    full_path = os.path.realpath(__file__)
+    path, filename = os.path.split(full_path)
+    index_file_path = path + "/" + os.getenv("INDEX_FILE_PATH")
+    index_df, fields = load_index_info(index_file_path)
+    # Log first element of corpus to verify it loaded correctly:
+    print("Index is loaded...")
+
+    products_df = pd.read_json(file_path)
+    for column in ["average_rating", "discount"]:
+        products_df[column] = pd.to_numeric(products_df[column], errors="coerce")
+
+    # load word2vec model
+    word2vec_model = Word2Vec.load(os.getenv("WORD2VEC_MODEL_PATH"))
+    print("Word2Vec model is loaded...")
+
+    # initialize search parameters
+    initialize_search(index_df, fields, products_df, word2vec_model)
+    print("Search parameters initialized... ")
+
+    app.run(port=8088, host="0.0.0.0", threaded=False, debug=os.getenv("DEBUG"), use_reloader=False)

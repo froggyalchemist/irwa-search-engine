@@ -13,6 +13,7 @@ class AnalyticsData:
     # fact_clicks is a dictionary with the click counters: key = doc id | value = click counter
     fact_clicks = dict([])
 
+    fact_queries = dict([])
     ### Please add your custom tables here:
 
     def save_query_terms(self, terms: str) -> int:

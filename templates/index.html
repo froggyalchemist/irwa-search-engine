@@ -18,6 +18,63 @@
         flex: 0 0 auto;
         width: auto;
     }
+
+    /* "What are your priorities?" box */
+    #product-search .priorities-group {
+        margin-top: 1.5rem;
+        text-align: left;
+    }
+
+    #product-search .priorities-wrapper {
+        position: relative;
+    }
+
+    /* leave room on the right so typed text doesn't run under the info icon */
+    #product-search .priorities-wrapper textarea {
+        padding-right: 2.5rem;
+    }
+
+    #product-search .info-icon {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.6rem;
+        width: 1.2rem;
+        height: 1.2rem;
+        border-radius: 50%;
+        background-color: #6c757d;
+        color: #fff;
+        font-size: 0.8rem;
+        font-weight: bold;
+        font-style: normal;
+        line-height: 1.2rem;
+        text-align: center;
+        cursor: help;
+    }
+
+    #product-search .info-icon .info-tooltip {
+        visibility: hidden;
+        opacity: 0;
+        position: absolute;
+        bottom: calc(100% + 8px);
+        right: -0.6rem;
+        width: 260px;
+        padding: 0.5rem 0.75rem;
+        border-radius: 5px;
+        background-color: #343a40;
+        color: #fff;
+        font-size: 0.85rem;
+        font-weight: normal;
+        line-height: 1.4;
+        text-align: left;
+        transition: opacity 0.15s;
+        z-index: 10;
+    }
+
+    #product-search .info-icon:hover .info-tooltip,
+    #product-search .info-icon:focus .info-tooltip {
+        visibility: visible;
+        opacity: 1;
+    }
 </style>
 
     <div class="centered">
@@ -38,6 +95,20 @@
                        aria-label="Search" autofocus="autofocus" required>
                 <div class="input-group-append">
                     <button class="btn btn-primary" type="submit">Search</button>
+                </div>
+            </div>
+            <div class="form-group priorities-group">
+                <label for="user-preferences">What are your priorities?</label>
+                <div class="priorities-wrapper">
+                    <textarea class="form-control" id="user-preferences" name="user-preferences" rows="2"
+                              placeholder="e.g. I'm on a tight budget, and I'd like something comfortable with good reviews"></textarea>
+                    <i class="info-icon" tabindex="0" aria-label="What is this for?">i
+                        <span class="info-tooltip" role="tooltip">
+                            Tell us what matters most to you (price, brand, quality, style...).
+                            Our AI assistant will take it into account when suggesting a product,
+                            but it won't change the order of the search results.
+                        </span>
+                    </i>
                 </div>
             </div>
             <input name="upf-irwa-hidden" type="hidden" value="123">

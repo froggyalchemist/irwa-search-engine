@@ -6,7 +6,7 @@
     {% if rag_response %}
         <div class="mb-4 p-3" style="border: 1px solid #ccc; border-radius: 5px; background-color: #f9f9f9;">
             <h5>AI-Generated Summary:</h5>
-            <p>{{ rag_response }}</p>
+            <div class="rag-answer">{{ rag_response|safe }}</div>
         </div>
     {% endif %}
     <hr>
@@ -30,9 +30,9 @@
 
                 <div class="result-meta">
                     {% if item.selling_price is not none %}
-                        <span class="price {% if on_sale %}on-sale{% endif %}">{{ "%.2f"|format(item.selling_price) }} €</span>
+                        <span class="price {% if on_sale %}on-sale{% endif %}">{{ "%.2f"|format(item.selling_price) }} ₹</span>
                         {% if on_sale %}
-                            <span class="price-old">{{ "%.2f"|format(item.actual_price) }} €</span>
+                            <span class="price-old">{{ "%.2f"|format(item.actual_price) }} ₹</span>
                             <span class="discount">-{{ ((1 - item.selling_price / item.actual_price) * 100)|round|int }}%</span>
                         {% endif %}
                     {% endif %}

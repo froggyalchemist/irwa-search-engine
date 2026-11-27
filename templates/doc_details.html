@@ -51,9 +51,9 @@
 
         <div class="result-meta mb-2">
             {% if doc.selling_price is not none %}
-                <span class="price {% if on_sale %}on-sale{% endif %}">{{ "%.2f"|format(doc.selling_price) }} €</span>
+                <span class="price {% if on_sale %}on-sale{% endif %}">{{ "%.2f"|format(doc.selling_price) }} ₹</span>
                 {% if on_sale %}
-                    <span class="price-old">{{ "%.2f"|format(doc.actual_price) }} €</span>
+                    <span class="price-old">{{ "%.2f"|format(doc.actual_price) }} ₹</span>
                     <span class="discount">-{{ ((1 - doc.selling_price / doc.actual_price) * 100)|round|int }}%</span>
                 {% endif %}
             {% endif %}
