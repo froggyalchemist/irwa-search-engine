@@ -41,7 +41,7 @@ class RAGGenerator:
             client = Groq(
                 api_key=os.environ.get("GROQ_API_KEY"),
             )
-            model_name = os.environ.get("GROQ_MODEL", "llama-3.1-8b-instant")
+            model_name = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
 
             # Format the retrieved results for the prompt
             formatted_results = "\n".join(
@@ -65,6 +65,7 @@ class RAGGenerator:
 
             generation = chat_completion.choices[0].message.content
             return generation
+        
         except Exception as e:
             print(f"Error during RAG generation: {e}")
             return DEFAULT_ANSWER
