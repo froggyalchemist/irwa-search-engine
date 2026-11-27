@@ -1,51 +1,93 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Document Detail - IRWA Search Engine</title>
-</head>
-<body>
-<div><a href="/" >Home</a></div>
-<div><a href="/stats" >Stats</a></div>
-<div><a href="/dashboard" >Dashboard</a></div>
-<h1>{{ doc.title }}</h1>
-<p><strong>Product ID:</strong> {{ doc.pid }}</p>
-<p>{{ doc.description }}</p>
-<p><strong>Brand:</strong> {{ doc.brand }}</p>
-<p><strong>Category:</strong> {{ doc.category }}</p>
-<p><strong>Subcategory:</strong> {{ doc.sub_category }}</p>
-<p><strong>Seller:</strong> {{ doc.seller }}</p>
-<p><strong>Price:</strong> {{ doc.selling_price }}</p>
-<p><strong>Original price:</strong> {{ doc.actual_price }}</p>
-<p><strong>Discount:</strong> {{ doc.discount }}%</p>
-<p><strong>Rating:</strong> {{ doc.average_rating }} / 5</p>
-<p>
-    <strong>Availability:</strong>
-    {% if doc.out_of_stock %}
-        Out of stock
-    {% else %}
-        In stock
-    {% endif %}
-</p>
-{% if doc.product_details %}
-    <h2>Product details</h2>
-    <ul>
-        {% for key, value in doc.product_details.items() %}
-            <li><strong>{{ key }}:</strong> {{ value }}</li>
-        {% endfor %}
-    </ul>
-{% endif %}
+{% extends "base.html" %}
+{% block page_title %}{{ doc.title }}{% endblock %}
+{% block content %}
+{% set on_sale = doc.selling_price is not none and doc.actual_price is not none
+                 and doc.selling_price < doc.actual_price %}
 
-{% if doc.images %}
-    <h2>Images</h2>
-    {% for image in doc.images %}
-        <img src="{{ image }}" alt="{{ doc.title }}" width="128">
-    {% endfor %}
-{% endif %}
-<!-- <p>Here you can display more information about the document.</p>
-<p>For example, you might show the full text of the document, metadata, or other relevant details.</p>
-<p>You can also include links to related documents or resources.</p>
-<p>Feel free to customize this page to fit the needs of your application.</p> -->
-<p><a href="{{ doc.url }}">View original product</a></p>
-</body>
-</html>
+<!-- Top bar: breadcrumb on the left, other pages on the right -->
+<div class="d-flex justify-content-between align-items-center mb-3 small">
+    <ol class="breadcrumb bg-transparent p-0 m-0">
+        <li class="breadcrumb-item"><a href="javascript:history.back()">Results</a></li>
+        {% if doc.category %}<li class="breadcrumb-item">{{ doc.category }}</li>{% endif %}
+        {% if doc.sub_category %}<li class="breadcrumb-item">{{ doc.sub_category }}</li>{% endif %}
+    </ol>
+    <div>
+        <a href="/stats">Stats</a> · <a href="/dashboard">Dashboard</a>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Left: all images as same-size gray tiles, 2 per row -->
+    <div class="col-md-7">
+        <div class="row">
+            {% for image in doc.images or [] %}
+                <div class="col-6 mb-3">
+                    <div class="img-tile">
+                        <img src="{{ image }}" alt="{{ doc.title }}">
+                    </div>
+                </div>
+            {% else %}
+                <div class="col-6 mb-3">
+                    <div class="img-tile text-muted small">No image</div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Right: product info -->
+    <div class="col-md-5">
+        <h4 class="font-weight-normal mb-1">{{ doc.title }}</h4>
+
+        <div class="mb-3">
+            {% if doc.brand %}<span class="text-muted">{{ doc.brand }}</span>{% endif %}
+            {% if doc.average_rating is not none %}
+                <span class="rating">★ {{ "%.1f"|format(doc.average_rating) }}</span>
+            {% endif %}
+        </div>
+
+        {% if doc.description %}
+            <p>{{ doc.description }}</p>
+        {% endif %}
+
+        <div class="result-meta mb-2">
+            {% if doc.selling_price is not none %}
+                <span class="price {% if on_sale %}on-sale{% endif %}">{{ "%.2f"|format(doc.selling_price) }} €</span>
+                {% if on_sale %}
+                    <span class="price-old">{{ "%.2f"|format(doc.actual_price) }} €</span>
+                    <span class="discount">-{{ ((1 - doc.selling_price / doc.actual_price) * 100)|round|int }}%</span>
+                {% endif %}
+            {% endif %}
+            {% if doc.out_of_stock %}
+                <span class="chip chip-oos">Out of stock</span>
+            {% endif %}
+        </div>
+
+        {% if doc.seller %}
+            <p class="small text-muted mb-3">Sold by {{ doc.seller }}</p>
+        {% endif %}
+
+        {% if doc.url %}
+            <a class="btn btn-primary btn-block mb-3" href="{{ doc.url }}" target="_blank">View original product</a>
+        {% endif %}
+
+        <!-- Collapsible product details -->
+        {% if doc.product_details %}
+            <details class="border-top pt-2">
+                <summary class="font-weight-bold">Product details</summary>
+                <table class="table table-sm mt-2 mb-0">
+                    <tbody>
+                        {% for key, value in doc.product_details.items() %}
+                            <tr>
+                                <th scope="row" class="text-muted font-weight-normal">{{ key }}</th>
+                                <td>{{ value }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </details>
+        {% endif %}
+
+        <p class="small text-muted mt-3">Product ID {{ doc.pid }}</p>
+    </div>
+</div>
+{% endblock %}

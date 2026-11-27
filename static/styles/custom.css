@@ -58,5 +58,120 @@ input[type=submit]:hover {
     min-width: 300px;
     max-width: 584px;
     font-size: 0.95em;
-    adding-left: 5px;
+    padding-left: 5px;
+}
+
+/* ---------- Search results ---------- */
+.result-item {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.result-img {
+    flex: 0 0 120px;
+    width: 120px;
+    height: 120px;
+    object-fit: contain;
+    border: 1px solid #eee;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.result-img-placeholder {
+    flex: 0 0 120px;
+    height: 120px;
+    border: 1px dashed #ccc;
+    border-radius: 4px;
+    color: #aaa;
+    font-size: 0.8em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.result-body {
+    flex: 1;
+    min-width: 0;
+    margin: 1em;
+}
+
+.rating {
+    color: #f5a623;
+    font-weight: 600;
+    margin-left: 8px;
+    white-space: nowrap;
+}
+
+.result-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 10px;
+    margin: 4px 0;
+}
+
+.price {
+    font-weight: 700;
+    font-size: 1.5em;
+    color: #212529;
+}
+
+.price.on-sale {
+    color: #dc3545;
+}
+
+.price-old {
+    color: #212529;
+    text-decoration: line-through;
+}
+
+.discount {
+    color: #dc3545;
+    font-weight: 600;
+    font-size: 0.95em;
+}
+
+/* cut the description after 2 lines and add "..." */
+.result-body .doc-desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+}
+
+.chip {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 0.75em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.chip-oos {
+    background: #f1f1f1;
+    color: #6c757d;
+    border: 1px solid #ccc;
+}
+
+/* ---------- Document details ---------- */
+/* square gray tile; the small (128px) image is centered and never stretched past 2x */
+.img-tile {
+    aspect-ratio: 1 / 1;
+    background: #f4f4f4;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+}
+
+.img-tile img {
+    max-width: min(100%, 256px);
+    max-height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply; /* white photo backgrounds blend into the gray tile */
 }

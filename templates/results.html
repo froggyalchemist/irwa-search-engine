@@ -11,17 +11,41 @@
     {% endif %}
     <hr>
     {% for item in results_list %}
-        <div class="pb-3">
-            <div class="doc-title">
-                <a href="{{ item.url }}">{{ item.title }}...
-                </a>
-            </div>
-            <div class="doc-desc">
-                {{ item.doc_date }} — {{ item.description }}
-            </div>
+        {% set on_sale = item.selling_price is not none and item.actual_price is not none
+                         and item.selling_price < item.actual_price %}
+        <div class="pb-3 result-item">
+            {% if item.images %}
+                <img class="result-img" src="{{ item.images[0] }}" alt="{{ item.title }}" loading="lazy">
+            {% else %}
+                <div class="result-img-placeholder">No image</div>
+            {% endif %}
 
+            <div class="result-body">
+                <div class="doc-title">
+                    <a href="{{ item.url }}">{{ item.title }}</a>
+                    {% if item.average_rating is not none %}
+                        <span class="rating">★ {{ "%.1f"|format(item.average_rating) }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="result-meta">
+                    {% if item.selling_price is not none %}
+                        <span class="price {% if on_sale %}on-sale{% endif %}">{{ "%.2f"|format(item.selling_price) }} €</span>
+                        {% if on_sale %}
+                            <span class="price-old">{{ "%.2f"|format(item.actual_price) }} €</span>
+                            <span class="discount">-{{ ((1 - item.selling_price / item.actual_price) * 100)|round|int }}%</span>
+                        {% endif %}
+                    {% endif %}
+
+                    {% if item.out_of_stock %}
+                        <span class="chip chip-oos">Out of stock</span>
+                    {% endif %}
+                </div>
+
+                <div class="doc-desc">
+                    {{ item.description }}
+                </div>
+            </div>
         </div>
-
     {% endfor %}
 {% endblock %}
-

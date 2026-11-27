@@ -27,8 +27,11 @@ def doc_ids_to_docs(corpus: dict, doc_ids: list[str], search_id) -> list[Documen
     res = []
     for doc_id in doc_ids:
         doc = corpus[doc_id]
-        res.append(Document(pid=doc.pid, title=doc.title, description=doc.description,
-                            url="doc_details?pid={}&search_id={}&param2=2".format(doc.pid, search_id), ranking=random.random()))
+        # copy all fields (price, rating, images, stock...) so the results page can show them,
+        # but point the url to our own details page instead of the original product url
+        res.append(doc.model_copy(update={
+            "url": "doc_details?pid={}&search_id={}&param2=2".format(doc.pid, search_id)
+        }))
     return res
 
 class SearchEngine:
