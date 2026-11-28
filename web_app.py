@@ -147,17 +147,8 @@ def stats():
 
 @app.route('/dashboard', methods=['GET'])
 def dashboard():
-    visited_docs = []
-    for doc_id, count in analytics_data.clicks_per_product().items():
-        d: Document = corpus[doc_id]
-        doc = ClickedDoc(doc_id, d.description, count)
-        visited_docs.append(doc)
-
-    # simulate sort by ranking
-    visited_docs.sort(key=lambda doc: doc.counter, reverse=True)
-
-    for doc in visited_docs: print(doc)
-    return render_template('dashboard.html', visited_docs=visited_docs)
+    return render_template('dashboard.html', page_title="Analytics Dashboard",
+                           metrics=analytics_data.summary_metrics())
 
 
 # New route added for generating an examples of basic Altair plot (used for dashboard)

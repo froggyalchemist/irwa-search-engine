@@ -1,31 +1,50 @@
 {% extends "base.html" %}
 {% block page_title %}{{ page_title }}{% endblock %}
-
-{% block header %}
-    <!-- Next tag loads Charts.js https://www.chartjs.org/docs/latest/ -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.6.2/chart.min.js"
-            integrity="sha512-tMabqarPtykgDtdtSqCL3uLVM0gS1ZkUAVhRFu1vSEFgvB73niFQWJuvviDyBGBH22Lcau4rHB5p2K2T0Xvr6Q=="
-            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-{% endblock %}
-
 {% block content %}
+    <h3>Analytics Dashboard</h3>
+    <p class="text-muted">Statistics since the server started. Data resets when the server restarts.</p>
 
-    <!--
-    Examples of what to show in Dashboard:
+    <div class="row">
+        {% for label, value, explanation in [
+            ('Sessions', metrics.sessions, 'Browser sessions recorded; not unique people.'),
+            ('Searches', metrics.searches, 'Total submitted searches, including repeated queries.'),
+            ('Product clicks', metrics.product_clicks, 'Recorded product detail visits, including direct visits.')
+        ] %}
+            <div class="col-md-4 mb-3">
+                <div class="card h-100"><div class="card-body">
+                    <h5 class="card-title">{{ label }}</h5>
+                    <p class="h2">{{ value }}</p>
+                    <p class="small text-muted mb-0">{{ explanation }}</p>
+                </div></div>
+            </div>
+        {% endfor %}
+    </div>
 
-    - Ranking of visited documents (from results page)
-    - Visitor's preferred browsers
-    - Visitor's city (from IP)
-    - preferred queries ranking
-    - preferred terms
-    - etc.
+    <div class="row">
+        {% for label, value, explanation in [
+            ('Zero-result rate', metrics.zero_result_rate, 'Searches returning zero products divided by all searches.'),
+            ('Searches with clicks', metrics.searches_with_clicks_rate, 'Searches with at least one linked product visit divided by all searches. Each search is counted once.')
+        ] %}
+            <div class="col-md-6 mb-3">
+                <div class="card h-100"><div class="card-body">
+                    <h5 class="card-title">{{ label }}</h5>
+                    <p class="h2">{{ '%.1f%%'|format(value * 100) if value is not none else 'N/A' }}</p>
+                    <p class="small text-muted mb-0">{{ explanation }}</p>
+                </div></div>
+            </div>
+        {% endfor %}
+    </div>
 
-    -->
+    {% if metrics.searches == 0 %}
+        <p class="text-muted">No searches recorded yet. Submit a search to populate the search metrics.</p>
+    {% endif %}
 
-    <h3>Dashboard</h3>
-    <iframe src="/plot_number_of_views" width="600" height="400" style="border: none;"></iframe>
-
-
+    <h4 class="mt-4">Product clicks</h4>
+    <p class="text-muted">Number of recorded detail visits per product, including repeated and direct visits.</p>
+    {% if metrics.product_clicks %}
+        <iframe src="{{ url_for('plot_number_of_views') }}" title="Product clicks chart"
+                width="600" height="400" style="border: none; max-width: 100%;"></iframe>
+    {% else %}
+        <p class="text-muted">No product visits recorded yet.</p>
+    {% endif %}
 {% endblock %}
-
-

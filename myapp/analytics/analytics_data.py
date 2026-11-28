@@ -200,6 +200,24 @@ class AnalyticsData:
     # Reading methods (used by the stats / dashboard pages)
     # -----------------------------------------------------------------------
 
+    def summary_metrics(self) -> dict:
+        """Summarize all events recorded since this server started."""
+        total_searches = len(self.fact_queries)
+        queries_by_id = {query.query_id: query for query in self.fact_queries}
+        clicked_queries = {
+            click.query_id for click in self.fact_clicks
+            if click.query_id in queries_by_id
+            and click.session_id == queries_by_id[click.query_id].session_id
+        }
+        zero_result_searches = sum(query.n_results == 0 for query in self.fact_queries)
+        return {
+            "sessions": len(self.dim_sessions),
+            "searches": total_searches,
+            "product_clicks": len(self.fact_clicks),
+            "zero_result_rate": zero_result_searches / total_searches if total_searches else None,
+            "searches_with_clicks_rate": len(clicked_queries) / total_searches if total_searches else None,
+        }
+
     @staticmethod
     def to_df(table) -> pd.DataFrame:
         """Converts a table (list of rows, or dict of rows) to a pandas DataFrame."""
