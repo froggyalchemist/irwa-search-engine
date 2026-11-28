@@ -1,15 +1,23 @@
 {% extends "base.html" %}
 {% block page_title %}{{ page_title }}{% endblock %}
 {% block content %}
-    <h2>Quick Stats</h2>
-    <h4>Clicked docs:</h4>
+    <h2>Stats</h2>
 
-    {% for doc in clicks_data %}
-        <div class="pb-3">
-            <div class="">
-                <span class="text-dark"> ({{ doc.count }} visits) </span> — id: {{ doc.pid }} — {{ doc.title }} - {{ doc.description }}
-            </div>
+    <ul class="nav nav-tabs mb-3">
+        {% for tab in tabs %}
+            <li class="nav-item">
+                <a class="nav-link {% if tab == active_tab %}active{% endif %}"
+                   href="{{ url_for('stats', tab=tab) }}">{{ tab|capitalize }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+
+    {% if table_html %}
+        <p class="text-muted">{{ n_rows }} {{ active_tab }} recorded since the server started.</p>
+        <div style="max-height: 600px; overflow: auto;">
+            {{ table_html|safe }}
         </div>
-        <hr>
-    {% endfor %}
+    {% else %}
+        <p class="text-muted">No {{ active_tab }} recorded yet.</p>
+    {% endif %}
 {% endblock %}

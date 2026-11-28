@@ -8,7 +8,6 @@ from flask import request
 
 from myapp.analytics.analytics_data import AnalyticsData, ClickedDoc
 from myapp.search.load_corpus import load_corpus
-from myapp.search.objects import Document, StatsDocument
 from myapp.search.search_engine import SearchEngine
 from myapp.generation.rag import RAGGenerator
 from myapp.search.index import load_index_info
@@ -129,20 +128,21 @@ def doc_details():
 
 @app.route('/stats', methods=['GET'])
 def stats():
-    """
-    Show simple statistics example. ### Replace with yourdashboard ###
-    :return:
-    """
+    """Show the raw fact tables (queries, clicks, requests), one per tab."""
+    tables = {
+        "queries": analytics_data.fact_queries,
+        "clicks": analytics_data.fact_clicks,
+        "requests": analytics_data.fact_requests,
+    }
+    tab = request.args.get("tab", "queries")
+    if tab not in tables:
+        tab = "queries"
 
-    docs = []
-    for doc_id, count in analytics_data.clicks_per_product().items():
-        row: Document = corpus[doc_id]
-        doc = StatsDocument(pid=row.pid, title=row.title, description=row.description, url=row.url, count=count)
-        docs.append(doc)
-    
-    # simulate sort by ranking
-    docs.sort(key=lambda doc: doc.count, reverse=True)
-    return render_template('stats.html', clicks_data=docs)
+    df = analytics_data.to_df(tables[tab])
+    table_html = df.to_html(index=False, classes="table table-sm table-striped", border=0) if not df.empty else None
+
+    return render_template('stats.html', page_title="Stats", tabs=tables.keys(),
+                           active_tab=tab, table_html=table_html, n_rows=len(df))
 
 
 @app.route('/dashboard', methods=['GET'])
@@ -186,4 +186,4 @@ if __name__ == "__main__":
     initialize_search(index_df, fields, products_df, word2vec_model)
     print("Search parameters initialized... ")
 
-    app.run(port=8088, host="0.0.0.0", threaded=False, debug=os.getenv("DEBUG"), use_reloader=False)
+    app.run(port=8088, host="0.0.0.0", threaded=False, debug=os.getenv("DEBUG"))
