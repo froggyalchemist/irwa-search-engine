@@ -1,69 +1,112 @@
 {% extends "base.html" %}
 {% block page_title %}{{ page_title }}{% endblock %}
 {% block header %}
-    <!-- Next tag loads Charts.js https://www.chartjs.org/docs/latest/ -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.6.2/chart.min.js"
-            integrity="sha512-tMabqarPtykgDtdtSqCL3uLVM0gS1ZkUAVhRFu1vSEFgvB73niFQWJuvviDyBGBH22Lcau4rHB5p2K2T0Xvr6Q=="
-            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- vega-embed draws the Altair charts (sent as Vega-Lite specs) -->
+    <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
 {% endblock %}
 
+{# A card with a title, a one-line explanation and a chart (or an empty-state message) #}
+{% macro chart(key, title, caption) %}
+    <div class="card h-100"><div class="card-body">
+        <h6 class="card-title mb-1">{{ title }}</h6>
+        <p class="small text-muted">{{ caption }}</p>
+        {% if key in charts %}
+            <div class="chart" id="chart-{{ key }}"></div>
+        {% else %}
+            <p class="text-muted small mb-0">No data yet.</p>
+        {% endif %}
+    </div></div>
+{% endmacro %}
+
+{% macro table(key, title, caption) %}
+    <div class="card h-100"><div class="card-body">
+        <h6 class="card-title mb-1">{{ title }}</h6>
+        <p class="small text-muted">{{ caption }}</p>
+        {% if key in tables %}{{ tables[key]|safe }}{% else %}<p class="text-muted small mb-0">None so far.</p>{% endif %}
+    </div></div>
+{% endmacro %}
+
 {% block content %}
-
-    <!--
-    Examples of what to show in Dashboard:
-
-    - Ranking of visited documents (from results page)
-    - Visitor's preferred browsers
-    - Visitor's city (from IP)
-    - preferred queries ranking
-    - preferred terms
-    - etc.
-
-    -->
-    <h3>Analytics Dashboard</h3>
+    <h2>Dashboard</h2>
     <p class="text-muted">Statistics since the server started. Data resets when the server restarts.</p>
 
+    <ul class="nav nav-tabs mb-3">
+        {% for tab in tabs %}
+            <li class="nav-item">
+                <a class="nav-link {% if tab == active_tab %}active{% endif %}"
+                   href="{{ url_for('dashboard', tab=tab) }}">{{ tab|capitalize }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+
     <div class="row">
-        {% for label, value, explanation in [
-            ('Sessions', metrics.sessions, 'Browser sessions recorded; not unique people.'),
-            ('Searches', metrics.searches, 'Total submitted searches, including repeated queries.'),
-            ('Product clicks', metrics.product_clicks, 'Recorded product detail visits, including direct visits.')
-        ] %}
-            <div class="col-md-4 mb-3">
-                <div class="card h-100"><div class="card-body">
-                    <h5 class="card-title">{{ label }}</h5>
-                    <p class="h2">{{ value }}</p>
-                    <p class="small text-muted mb-0">{{ explanation }}</p>
+        {% for label, value, explanation in kpis %}
+            <div class="col mb-3">
+                <div class="card h-100"><div class="card-body p-3">
+                    <div class="small text-muted">{{ label }}</div>
+                    <div class="h3 mb-1">{{ value }}</div>
+                    <div class="small text-muted">{{ explanation }}</div>
                 </div></div>
             </div>
         {% endfor %}
     </div>
 
-    <div class="row">
-        {% for label, value, explanation in [
-            ('Zero-result rate', metrics.zero_result_rate, 'Searches returning zero products divided by all searches.'),
-            ('Searches with clicks', metrics.searches_with_clicks_rate, 'Searches with at least one linked product visit divided by all searches. Each search is counted once.')
-        ] %}
-            <div class="col-md-6 mb-3">
-                <div class="card h-100"><div class="card-body">
-                    <h5 class="card-title">{{ label }}</h5>
-                    <p class="h2">{{ '%.1f%%'|format(value * 100) if value is not none else 'N/A' }}</p>
-                    <p class="small text-muted mb-0">{{ explanation }}</p>
-                </div></div>
-            </div>
-        {% endfor %}
-    </div>
+    {% if active_tab == "search" %}
+        <h5 class="mt-3">Search quality</h5>
+        <div class="row">
+            <div class="col-md-6 mb-3">{{ chart("rank", "Clicks by result position",
+                "Search clicks per position in the results list (1 = first result).") }}</div>
+            <div class="col-md-6 mb-3">{{ chart("dwell", "Dwell time distribution",
+                "Time spent on a product page before the next request. Short visits suggest the result was not useful.") }}</div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">{{ table("zero", "Queries without results",
+                "Most frequent queries that returned no products.") }}</div>
+            <div class="col-md-6 mb-3">{{ table("no_click", "Queries without clicks",
+                "Most frequent queries that returned products, but none was clicked.") }}</div>
+        </div>
 
-    {% if metrics.searches == 0 %}
-        <p class="text-muted">No searches recorded yet. Submit a search to populate the search metrics.</p>
+        <h5 class="mt-3">Search methods comparison</h5>
+        <div class="mb-3">{{ table("methods", "",
+            "Avg. clicked rank: average position of the clicked results (lower is better).") }}</div>
+
+        <h5 class="mt-3">Queries</h5>
+        {% if query_note %}<p class="text-muted">{{ query_note }}</p>{% endif %}
+        <div class="row">
+            <div class="col-md-6 mb-3">{{ chart("top_queries", "Top queries", "Most searched queries.") }}</div>
+            <div class="col-md-6 mb-3">{{ chart("top_terms", "Top terms", "Most frequent query terms, stopwords removed.") }}</div>
+        </div>
+        <div class="row">
+            <div class="col-md-6 mb-3">{{ chart("length", "Query length",
+                "Searches by number of terms. Hover for the average number of results.") }}</div>
+            <div class="col-md-6 mb-3">{{ chart("length_click", "Click rate by query length",
+                "Share of searches with at least one click, by number of terms.") }}</div>
+        </div>
+
+    {% elif active_tab == "content" %}
+        <div class="mb-3">{{ chart("top_products", "Most clicked products",
+            "Visits to each product page. Hover for the full title.") }}</div>
+        <div class="mb-3">{{ chart("by_attribute", "Clicks by product attribute",
+            "Choose an attribute below the chart. Price bands split the catalogue into four equal parts.") }}</div>
+
+    {% elif active_tab == "usage" %}
+        <div class="row">
+            <div class="col-md-6 mb-3">{{ chart("hours", "Activity by hour of the day", "HTTP requests per hour.") }}</div>
+            <div class="col-md-6 mb-3">{{ chart("searches", "Searches per session",
+            "Number of sessions by how many searches they made. 0 = the session never searched.") }}</div>        </div>
+        
+        <div class="row">
+            <div class="col-md-6 mb-3">{{ chart("browser", "Browsers", "Sessions per browser.") }}</div>
+            <div class="col-md-6 mb-3">{{ chart("os", "Operating systems", "Sessions per operating system.") }}</div>
+        </div>
     {% endif %}
 
-    <h4 class="mt-4">Product clicks</h4>
-    <p class="text-muted">Number of recorded detail visits per product, including repeated and direct visits.</p>
-    {% if metrics.product_clicks %}
-        <iframe src="{{ url_for('plot_number_of_views') }}" title="Product clicks chart"
-                width="600" height="400" style="border: none; max-width: 100%;"></iframe>
-    {% else %}
-        <p class="text-muted">No product visits recorded yet.</p>
-    {% endif %}
+    <script>
+        const charts = {{ charts|tojson }};
+        for (const [key, spec] of Object.entries(charts)) {
+            vegaEmbed("#chart-" + key, spec, {actions: false});
+        }
+    </script>
 {% endblock %}

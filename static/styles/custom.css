@@ -175,3 +175,14 @@ input[type=submit]:hover {
     object-fit: contain;
     mix-blend-mode: multiply; /* white photo backgrounds blend into the gray tile */
 }
+
+/* ---------- Dashboard ---------- */
+/* Altair charts use width="container", so they take the card's width */
+.chart {
+    width: 100%;
+}
+
+.card .table {
+    font-size: 0.85em;
+    margin-bottom: 0;
+}

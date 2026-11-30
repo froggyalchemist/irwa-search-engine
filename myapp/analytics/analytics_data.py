@@ -1,10 +1,8 @@
-import json
 from dataclasses import dataclass, asdict
 from datetime import datetime
 from itertools import count
 from typing import Optional
 
-import altair as alt
 import httpagentparser
 import pandas as pd
 #from geoip2 import geolite2
@@ -197,66 +195,11 @@ class AnalyticsData:
         return req
 
     # -----------------------------------------------------------------------
-    # Reading methods (used by the stats / dashboard pages)
+    # Reading methods (used by the stats page; the dashboard is in dashboard.py)
     # -----------------------------------------------------------------------
-
-    def summary_metrics(self) -> dict:
-        """Summarize all events recorded since this server started."""
-        total_searches = len(self.fact_queries)
-        queries_by_id = {query.query_id: query for query in self.fact_queries}
-        clicked_queries = {
-            click.query_id for click in self.fact_clicks
-            if click.query_id in queries_by_id
-            and click.session_id == queries_by_id[click.query_id].session_id
-        }
-        zero_result_searches = sum(query.n_results == 0 for query in self.fact_queries)
-        return {
-            "sessions": len(self.dim_sessions),
-            "searches": total_searches,
-            "product_clicks": len(self.fact_clicks),
-            "zero_result_rate": zero_result_searches / total_searches if total_searches else None,
-            "searches_with_clicks_rate": len(clicked_queries) / total_searches if total_searches else None,
-        }
 
     @staticmethod
     def to_df(table) -> pd.DataFrame:
         """Converts a table (list of rows, or dict of rows) to a pandas DataFrame."""
         rows = table.values() if isinstance(table, dict) else table
         return pd.DataFrame([asdict(row) for row in rows])
-
-    def clicks_per_product(self) -> dict[str, int]:
-        """Number of clicks per product id."""
-        counts: dict[str, int] = {}
-        for click in self.fact_clicks:
-            counts[click.product_id] = counts.get(click.product_id, 0) + 1
-        return counts
-
-    def plot_number_of_views(self):
-        # Prepare data
-        data = [{'Document ID': doc_id, 'Number of Views': n}
-                for doc_id, n in self.clicks_per_product().items()]
-        df = pd.DataFrame(data, columns=['Document ID', 'Number of Views'])
-        # Create Altair chart
-        chart = alt.Chart(df).mark_bar().encode(
-            x='Document ID',
-            y='Number of Views'
-        ).properties(
-            title='Number of Views per Document'
-        )
-        # Render the chart to HTML
-        return chart.to_html()
-
-class ClickedDoc:
-    def __init__(self, doc_id, description, counter):
-        self.doc_id = doc_id
-        self.description = description
-        self.counter = counter
-
-    def to_json(self):
-        return self.__dict__
-
-    def __str__(self):
-        """
-        Print the object content as a JSON string
-        """
-        return json.dumps(self)

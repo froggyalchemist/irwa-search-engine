@@ -6,7 +6,8 @@ import httpagentparser  # for getting the user agent as json
 from flask import Flask, render_template, session
 from flask import request
 
-from myapp.analytics.analytics_data import AnalyticsData, ClickedDoc
+from myapp.analytics.analytics_data import AnalyticsData
+from myapp.analytics.dashboard import TABS, build_tab
 from myapp.search.load_corpus import load_corpus
 from myapp.search.search_engine import SearchEngine
 from myapp.generation.rag import RAGGenerator
@@ -147,14 +148,12 @@ def stats():
 
 @app.route('/dashboard', methods=['GET'])
 def dashboard():
-    return render_template('dashboard.html', page_title="Analytics Dashboard",
-                           metrics=analytics_data.summary_metrics())
-
-
-# New route added for generating an examples of basic Altair plot (used for dashboard)
-@app.route('/plot_number_of_views', methods=['GET'])
-def plot_number_of_views():
-    return analytics_data.plot_number_of_views()
+    """Analytics dashboard: one tab (search, content or usage) is computed per request."""
+    tab = request.args.get("tab", "search")
+    if tab not in TABS:
+        tab = "search"
+    return render_template('dashboard.html', page_title="Analytics Dashboard", tabs=TABS,
+                           active_tab=tab, **build_tab(tab, analytics_data, corpus))
 
 
 if __name__ == "__main__":
